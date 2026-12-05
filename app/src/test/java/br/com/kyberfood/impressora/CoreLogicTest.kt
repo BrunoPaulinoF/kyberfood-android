@@ -2,6 +2,7 @@ package br.com.kyberfood.impressora
 
 import br.com.kyberfood.impressora.data.Relogin
 import br.com.kyberfood.impressora.print.EscPos
+import br.com.kyberfood.impressora.print.PrintPacing
 import br.com.kyberfood.impressora.sound.AlarmTone
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -162,5 +163,19 @@ class UpdaterTest {
         assertEquals(false, updater.isNewer(publishedCode = 104, installedCode = 104))
         // Versão publicada mais ANTIGA que a instalada nunca é oferecida (não se desatualiza).
         assertEquals(false, updater.isNewer(publishedCode = 103, installedCode = 104))
+    }
+}
+
+class PrintPacingTest {
+    @Test
+    fun `a comanda com o QR espera a impressora lenta terminar antes de fechar`() {
+        // ~20 mil bytes: a comanda de 80 mm com o QR do entregador. A conta antiga fechava em 1,6 s.
+        assertTrue(PrintPacing.drainWaitMs(20_517) >= 5_000L)
+    }
+
+    @Test
+    fun `impressao curta tem a folga fixa e a enorme para no teto`() {
+        assertEquals(PrintPacing.CLOSE_DELAY_MS, PrintPacing.drainWaitMs(0))
+        assertEquals(PrintPacing.MAX_DRAIN_MS, PrintPacing.drainWaitMs(10_000_000))
     }
 }

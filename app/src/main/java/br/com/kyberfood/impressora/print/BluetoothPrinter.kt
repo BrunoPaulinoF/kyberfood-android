@@ -88,14 +88,15 @@ object BluetoothPrinter {
             // Impressora barata tem memória pequena: mandar tudo de uma vez perde o final.
             var offset = 0
             while (offset < bytes.size) {
-                val size = minOf(CHUNK_BYTES, bytes.size - offset)
+                val size = minOf(PrintPacing.CHUNK_BYTES, bytes.size - offset)
                 output.write(bytes, offset, size)
                 output.flush()
                 offset += size
-                Thread.sleep(CHUNK_PAUSE_MS)
+                Thread.sleep(PrintPacing.CHUNK_PAUSE_MS)
             }
-            // Fechar na hora corta o que ainda está a caminho da impressora.
-            Thread.sleep(CLOSE_DELAY_MS + bytes.size / 20L)
+            // Fechar na hora corta o que ainda está a caminho da impressora (e a imagem do QR
+            // pela metade engole o começo da próxima comanda). Ver `PrintPacing`.
+            Thread.sleep(PrintPacing.drainWaitMs(bytes.size))
             return PrintResult.Ok
         } catch (e: Exception) {
             // O serviço foi desligado no meio: devolve o aviso de parada a quem chamou.
@@ -130,8 +131,4 @@ object BluetoothPrinter {
         }
         throw lastError
     }
-
-    private const val CHUNK_BYTES = 256
-    private const val CHUNK_PAUSE_MS = 25L
-    private const val CLOSE_DELAY_MS = 600L
 }
